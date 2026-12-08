@@ -29,6 +29,28 @@ func TestLookup(t *testing.T) {
 		{"FR", "Île-de-France", "FR-IDF"},
 		{"FR", "ile de france", "FR-IDF"},
 		{"EE", "661", "EE-661"},
+		// Names in the country's own languages.
+		{"DE", "Bayern", "DE-BY"},
+		{"AT", "Wien", "AT-9"},
+		{"IT", "Roma", "IT-RM"},
+		{"NL", "Noord-Holland", "NL-NH"},
+		{"BE", "Antwerpen", "BE-VAN"},
+		{"BE", "Anvers", "BE-VAN"},
+		{"GB", "Caerdydd", "GB-CRF"},
+		{"PL", "województwo mazowieckie", "PL-14"},
+		{"SE", "Stockholms län", "SE-AB"},
+		{"GR", "Αττική", "GR-I"},
+		{"ES", "Comunidad de Madrid", "ES-MD"},
+		{"ES", "Provincia de Madrid", "ES-M"},
+		// Names in other languages.
+		{"DE", "Bavière", "DE-BY"},
+		// Names without their designator.
+		{"PL", "Mazowieckie", "PL-14"},
+		{"PT", "Lisboa", "PT-11"},
+		{"IE", "Co. Cork", "IE-CO"},
+		{"IE", "County Cork", "IE-CO"},
+		// An English name hides the same name in another language.
+		{"ES", "Murcia", "ES-MU"},
 	} {
 		s, ok := Lookup(tt.country, tt.in)
 		if !ok || s.Code != tt.want {
@@ -39,6 +61,8 @@ func TestLookup(t *testing.T) {
 		{"US", ""}, {"US", "Ontario"}, {"CA", "FL"}, {"US", "Buckinghamshire"}, {"ZZ", "FL"},
 		// Two Estonian subdivisions are both named Rakvere, so the name finds neither.
 		{"EE", "Rakvere"},
+		// Madrid is the name of both the province and the autonomous community.
+		{"ES", "Madrid"},
 	} {
 		if s, ok := Lookup(tt.country, tt.in); ok {
 			t.Errorf("Lookup(%q, %q) = %s, want none", tt.country, tt.in, s.Code)
@@ -72,6 +96,26 @@ func TestEveryCodeFindsItself(t *testing.T) {
 			if got, ok := Lookup(country, s.Code); !ok || got.Code != s.Code {
 				t.Errorf("Lookup(%s, %s) = %v, %v", country, s.Code, got, ok)
 			}
+		}
+	}
+}
+
+func TestStripDesignator(t *testing.T) {
+	for in, want := range map[string]string{
+		"Provincia de Madrid":     "Madrid",
+		"County Cork":             "Cork",
+		"Co. Cork":                "Cork",
+		"Cork (hrabstwo)":         "Cork",
+		"województwo mazowieckie": "mazowieckie",
+		"Stockholms län":          "Stockholms",
+		"Província d’Anvers":      "Anvers",
+		"City of London":          "London",
+		"La Rioja":                "La Rioja",
+		"Province":                "Province",
+		"Île-de-France":           "Île-de-France",
+	} {
+		if got := stripDesignator(in); got != want {
+			t.Errorf("stripDesignator(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
